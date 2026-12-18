@@ -1,0 +1,39 @@
+name: Build VST3 (Windows)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Empacotar
+        shell: pwsh
+        run: Compress-Archive -Path "build/MeiaNoiteClave_artefacts/Release/VST3/*.vst3" -DestinationPath MeiaNoiteClave-VST3-Windows.zip
+
+      - name: Enviar o VST3 (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeiaNoiteClave-VST3-Windows
+          path: build/MeiaNoiteClave_artefacts/Release/VST3/
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Meia Noite Clave build ${{ github.run_number }}
+          files: MeiaNoiteClave-VST3-Windows.zip
+          make_latest: true
